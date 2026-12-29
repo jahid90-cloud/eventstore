@@ -1,151 +1,149 @@
-version: '3'
-
 networks:
-  traefik:
-    name: traefik
+  eventstore_internal:
     driver: bridge
-  backend:
-    name: backend
-    driver: bridge
+
+volumes:
+  eventstore_pgdata:
 
 services:
-
-  openapi:
-    image: registry.jahiduls.mint/swaggerapi/swagger-ui:latest
-    container_name: eventstore-openapi
-    restart: unless-stopped
-    networks:
-      - traefik
-    volumes:
-      - ./spec:/var/specs:ro
-    environment:
-      - BASE_URL=/explore
-      - SWAGGER_JSON=/var/specs/event-store.yaml
-    expose:
-      - 8080
-    labels:
-      - traefik.enable=true
-      - traefik.docker.network=traefik
-      - traefik.http.routers.eventstore-openapi.rule=Host(`eventstore.jahiduls.mint`) && PathPrefix(`/explore`)
-      - traefik.http.routers.eventstore-openapi.entrypoints=websecure
-      - traefik.http.routers.eventstore-openapi.tls=true
-      - traefik.http.routers.eventstore-openapi.service=eventstore-openapi@docker
-      - traefik.http.services.eventstore-openapi.loadbalancer.server.port=8080
-
   eventstore:
-    image: registry.jahiduls.mint/eventstore:${POSTGRES_VERSION}-${MESSAGE_DB_VERSION}
+    image: localhost/eventstore-db:${POSTGRES_VERSION:-16-alpine}-${MESSAGE_DB_VERSION:-1.3.0}
     build:
       context: ./database
       dockerfile: Dockerfile
       args:
-        - MESSAGE_DB_VERSION=${MESSAGE_DB_VERSION}
-        - POSTGRES_VERSION=${POSTGRES_VERSION}
-    container_name: eventstore
-    restart: unless-stopped
+        POSTGRES_VERSION: ${POSTGRES_VERSION:-16-alpine}
+        MESSAGE_DB_VERSION: ${MESSAGE_DB_VERSION:-1.3.0}
+    container_name: eventstore-db
+    restart: always
+    command:
+      - postgres
+      - -c
+      - shared_buffers=64MB
+      - -c
+      - max_connections=50
+      - -c
+      - work_mem=4MB
     networks:
-      - traefik
-      - backend
+      - eventstore_internal
     volumes:
-      - /data/docker/eventstore/data/pgdata:/bitnami/postgresql
+      - eventstore_pgdata:/var/lib/postgresql/data
     environment:
-      - MESSAGE_DB_VERSION=${MESSAGE_DB_VERSION}
-      - POSTGRES_VERSION=${POSTGRES_VERSION}
-      - POSTGRESQL_PASSWORD=password
-    expose:
-      - 5432
-    labels:
-      - traefik.enable=true
-      - traefik.docker.network=traefik
-      - traefik.tcp.routers.eventstore.entrypoints=postgres
-      - traefik.tcp.routers.eventstore.rule=HostSNI(`*`)
-      - traefik.tcp.routers.eventstore.service=eventstore@docker
-      - traefik.tcp.services.eventstore.loadbalancer.server.port=5432
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      MESSAGE_STORE_PASSWORD: ${MESSAGE_STORE_PASSWORD}
+      VIEWS_DB_PASSWORD: ${VIEWS_DB_PASSWORD}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d prod && pg_isready -U views -d views"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
 
   eventstore-service:
-    image: registry.jahiduls.mint/eventstore-service:local
-    build: ./service
+    image: localhost/eventstore-service:pi
+    build:
+      context: ./service
+      dockerfile: Dockerfile
     container_name: eventstore-service
-    restart: unless-stopped
+    restart: always
+    depends_on:
+      eventstore:
+        condition: service_healthy
     networks:
-      - traefik
-      - backend
+      - eventstore_internal
+    ports:
+      - "127.0.0.1:8420:80"
+      - "10.89.0.1:8420:80"
     environment:
-      - APP_NAME=Event Store
-      - ENABLE_GRPC_TEST_RUN=${ENABLE_GRPC_TEST_RUN}
-      - ENABLE_HTTP_TEST_RUN=${ENABLE_HTTP_TEST_RUN}
-      - EVENTSTORE_CONNECTION_STRING=${EVENTSTORE_CONNECTION_STRING}
-      - GRPC_SERVER_ADDRESS=${GRPC_SERVER_ADDRESS}
-      - NODE_ENV=production
-      - PORT=80
-    expose:
-      - 80
-    labels:
-      - traefik.enable=true
-      - traefik.docker.network=traefik
-      - traefik.http.routers.eventstore-service.rule=Host(`eventstore.jahiduls.mint`) && PathPrefix(`/api`)
-      - traefik.http.routers.eventstore-service.entrypoints=websecure
-      - traefik.http.routers.eventstore-service.tls=true
-      - traefik.http.routers.eventstore-service.service=eventstore-service@docker
-      - traefik.http.routers.eventstore-service.middlewares=stripprefix-api@docker
-      - traefik.http.services.eventstore-service.loadbalancer.server.port=80
-      - traefik.http.middlewares.stripprefix-api.stripprefix.prefixes=/api
-
-
-  admin-app:
-    image: registry.jahiduls.mint/eventstore-admin-app:local
-    build: ./admin/frontend
-    container_name: eventstore-admin-app
-    restart: unless-stopped
-    networks:
-      - traefik
-      - backend
-    environment:
-      - APP_NAME=Event Store Admin App
-      - COOKIE_SECRET=${COOKIE_SECRET}
-      - DATABASE_CONNECTION_STRING=${DATABASE_CONNECTION_STRING}
-      - ENABLE_DEBUG=false
-      - EVENT_STORE_CLIENT_ID=evs-admin-app@prod
-      - EVENT_STORE_SERVICE_CREDENTIALS=admin-app:password
-      - EVENT_STORE_SERVICE_URL=http://eventstore-service
-      - MESSAGE_STORE_CONNECTION_STRING=${EVENTSTORE_CONNECTION_STRING}
-      - NODE_ENV=production
-      - PORT=80
-    expose:
-      - 80
-    labels:
-      - traefik.enable=true
-      - traefik.docker.network=traefik
-      - traefik.http.routers.eventstore-admin-app.entrypoints=websecure
-      - traefik.http.routers.eventstore-admin-app.rule=Host(`eventstore.jahiduls.mint`)
-      - traefik.http.routers.eventstore-admin-app.tls=true
-      - traefik.http.routers.eventstore-admin-app.service=eventstore-admin-app
-      - traefik.http.services.eventstore-admin-app.loadbalancer.server.port=80
+      APP_NAME: Event Store
+      ENABLE_GRPC_TEST_RUN: ${ENABLE_GRPC_TEST_RUN:-0}
+      ENABLE_HTTP_TEST_RUN: ${ENABLE_HTTP_TEST_RUN:-0}
+      EVENTSTORE_CONNECTION_STRING: postgres://message_store:${MESSAGE_STORE_PASSWORD}@eventstore:5432/prod
+      EVENTSTORE_API_TOKEN: ${EVENTSTORE_API_TOKEN}
+      GRPC_SERVER_ADDRESS: ${GRPC_SERVER_ADDRESS:-0.0.0.0:8080}
+      NODE_ENV: production
+      PORT: "80"
 
   admin-aggregators:
-    image: registry.jahiduls.mint/eventstore-admin-aggregators:local
-    build: ./admin/backend/aggregators
+    image: localhost/eventstore-admin-aggregators:pi
+    build:
+      context: ./admin/backend
+      dockerfile: aggregators/Dockerfile
     container_name: eventstore-admin-aggregators
-    restart: unless-stopped
+    restart: always
+    depends_on:
+      eventstore:
+        condition: service_healthy
     networks:
-      - backend
+      - eventstore_internal
     environment:
-      - NODE_ENV=production
-      - ENABLE_DEBUG=false
-      - DATABASE_CONNECTION_STRING=${DATABASE_CONNECTION_STRING}
-      - MESSAGE_STORE_CONNECTION_STRING=${EVENTSTORE_CONNECTION_STRING}
+      NODE_ENV: production
+      ENABLE_DEBUG: "false"
+      DATABASE_CONNECTION_STRING: postgres://views:${VIEWS_DB_PASSWORD}@eventstore:5432/views
+      MESSAGE_STORE_CONNECTION_STRING: postgres://message_store:${MESSAGE_STORE_PASSWORD}@eventstore:5432/prod
+      ADMIN_BOOTSTRAP_EMAIL: ${ADMIN_BOOTSTRAP_EMAIL:-admin@rpi.internal}
 
   admin-components:
-    image: registry.jahiduls.mint/eventstore-admin-components:local
-    build: ./admin/backend/components
+    image: localhost/eventstore-admin-components:pi
+    build:
+      context: ./admin/backend
+      dockerfile: components/Dockerfile
     container_name: eventstore-admin-components
-    restart: unless-stopped
+    restart: always
+    depends_on:
+      eventstore:
+        condition: service_healthy
     networks:
-      - backend
+      - eventstore_internal
     environment:
-      - DATABASE_CONNECTION_STRING=${DATABASE_CONNECTION_STRING}
-      - EMAIL_DIRECTORY=${EMAIL_DIRECTORY}
-      - ENABLE_DEBUG=false
-      - MESSAGE_STORE_CONNECTION_STRING=${EVENTSTORE_CONNECTION_STRING}
-      - NODE_ENV=production
-      - SYSTEM_SENDER_EMAIL_ADDRESS=${SYSTEM_SENDER_EMAIL_ADDRESS}
+      NODE_ENV: production
+      ENABLE_DEBUG: "false"
+      DATABASE_CONNECTION_STRING: postgres://views:${VIEWS_DB_PASSWORD}@eventstore:5432/views
+      MESSAGE_STORE_CONNECTION_STRING: postgres://message_store:${MESSAGE_STORE_PASSWORD}@eventstore:5432/prod
+      EMAIL_DIRECTORY: ${EMAIL_DIRECTORY:-/tmp/emails}
+      SYSTEM_SENDER_EMAIL_ADDRESS: ${SYSTEM_SENDER_EMAIL_ADDRESS:-noreply@eventstore.rpi.internal}
 
+  admin-app:
+    image: localhost/eventstore-admin-app:pi
+    build:
+      context: ./admin/frontend
+      dockerfile: Dockerfile
+    container_name: eventstore-admin-app
+    restart: always
+    depends_on:
+      eventstore:
+        condition: service_healthy
+      eventstore-service:
+        condition: service_started
+      admin-aggregators:
+        condition: service_started
+    networks:
+      - eventstore_internal
+    ports:
+      - "10.89.0.1:8421:80"
+    environment:
+      APP_NAME: Event Store Admin App
+      COOKIE_SECRET: ${COOKIE_SECRET}
+      DATABASE_CONNECTION_STRING: postgres://views:${VIEWS_DB_PASSWORD}@eventstore:5432/views
+      ENABLE_DEBUG: "false"
+      EVENT_STORE_CLIENT_ID: evs-admin-app@pi
+      EVENT_STORE_SERVICE_CREDENTIALS: admin-app:internal
+      EVENT_STORE_API_TOKEN: ${EVENTSTORE_API_TOKEN}
+      EVENT_STORE_SERVICE_URL: http://eventstore-service
+      MESSAGE_STORE_CONNECTION_STRING: postgres://message_store:${MESSAGE_STORE_PASSWORD}@eventstore:5432/prod
+      NODE_ENV: production
+      PORT: "80"
+
+  openapi:
+    image: docker.io/swaggerapi/swagger-ui:latest
+    container_name: eventstore-openapi
+    restart: always
+    networks:
+      - eventstore_internal
+    ports:
+      - "10.89.0.1:8422:8080"
+    volumes:
+      - ./spec:/var/specs:ro
+    environment:
+      BASE_URL: /explore
+      SWAGGER_JSON: /var/specs/event-store.yaml

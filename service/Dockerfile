@@ -1,12 +1,9 @@
-FROM registry.jahiduls.mint/node:16-alpine
-
-RUN npm install -g pnpm
+FROM docker.io/library/node:20-alpine
 
 WORKDIR /app
-
-COPY package.json pnpm-lock.yaml .
-RUN pnpm install
+COPY package.json ./
+RUN npm install --omit=dev
 
 COPY . .
 
-CMD ["pnpm", "start"]
+CMD ["npm", "start"]

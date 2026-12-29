@@ -9,6 +9,8 @@ const createAdminCategoriesAggregator = require('./admin/admin-categories');
 const createAdminSubscriberPositionsAggregator = require('./admin/admin-subscriber-positions');
 const createAdminEventTypesAggregator = require('./admin/admin-event-types');
 const createAdminEntitiesAggregator = require('./admin/admin-entities');
+const createDeployAnalyticsAggregator = require('./analytics/deploy-analytics');
+const createEventRollupsAggregator = require('./analytics/event-rollups');
 
 const createConfig = ({ env }) => {
     const knexClient = createKnexClient({
@@ -48,6 +50,14 @@ const createConfig = ({ env }) => {
         db: knexClient,
         messageStore,
     });
+    const deployAnalyticsAggregator = createDeployAnalyticsAggregator({
+        db: knexClient,
+        messageStore,
+    });
+    const eventRollupsAggregator = createEventRollupsAggregator({
+        db: knexClient,
+        messageStore,
+    });
 
     const aggregators = [
         userCredentialsAggregator,
@@ -57,6 +67,8 @@ const createConfig = ({ env }) => {
         adminSubscriberPositionsAggregator,
         adminEntitiesAggregator,
         adminEventTypesAggregator,
+        deployAnalyticsAggregator,
+        eventRollupsAggregator,
     ];
 
     return {

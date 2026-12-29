@@ -1,15 +1,21 @@
+const env = require('../env');
+
 const createQueries = ({ db }) => {
     const createUserCredential = (id, email, passwordHash) => {
+        const isBootstrapAdmin =
+            Boolean(env.adminBootstrapEmail) &&
+            String(email || '').trim().toLowerCase() === env.adminBootstrapEmail;
+        const role = isBootstrapAdmin ? 'admin' : null;
         const rawQuery = `
             INSERT INTO
-                user_credentials(id, email, password_hash)
+                user_credentials(id, email, password_hash, role)
             VALUES
-                (:id, :email, :passwordHash)
+                (:id, :email, :passwordHash, :role)
             ON CONFLICT DO NOTHING
         `;
 
         return db.then((client) =>
-            client.raw(rawQuery, { id, email, passwordHash })
+            client.raw(rawQuery, { id, email, passwordHash, role })
         );
     };
 

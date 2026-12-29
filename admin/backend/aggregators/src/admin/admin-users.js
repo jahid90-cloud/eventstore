@@ -3,13 +3,18 @@ const env = require('../env');
 const createHandlers = ({ queries }) => {
     return {
         Registered: (event) => {
+            const isBootstrapAdmin =
+                Boolean(env.adminBootstrapEmail) &&
+                String(event.data.email || '').trim().toLowerCase() ===
+                    env.adminBootstrapEmail;
             return queries
                 .ensureUser(event.data.userId)
                 .then(() =>
                     queries.setEmail(
                         event.data.userId,
                         event.data.email,
-                        event.globalPosition
+                        event.globalPosition,
+                        isBootstrapAdmin
                     )
                 );
         },
@@ -119,15 +124,16 @@ const createQueries = ({ db }) => {
             });
     };
 
-    const setEmail = (id, email, eventGlobalPosition) => {
+    const setEmail = (id, email, eventGlobalPosition, isBootstrapAdmin = false) => {
+        const updateFields = {
+            email: email,
+            last_identity_event_global_position: eventGlobalPosition,
+            ...(isBootstrapAdmin ? { is_admin: true } : {}),
+        };
         return db
             .then((client) =>
                 client('admin_users')
-                    .update({
-                        email: email,
-                        last_identity_event_global_position:
-                            eventGlobalPosition,
-                    })
+                    .update(updateFields)
                     .where(
                         'last_identity_event_global_position',
                         '<',

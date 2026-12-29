@@ -31,23 +31,10 @@ const GET_ALL_MESSAGES_SQL = `
         messages
     WHERE
         global_position >= $1
+    ORDER BY
+        global_position ASC
     LIMIT
         $2
-    ORDER
-        BY global_position ASC
-`;
-const GET_ALL_MESSAGES_WITH_CONDITION_SQL = `
-    SELECT
-        *
-    FROM
-        messages
-    WHERE
-        global_position >= $1
-        AND $3
-    LIMIT
-        $2
-    ORDER
-        BY global_position ASC
 `;
 
 const createRead = ({ config, db }) => {
@@ -65,22 +52,17 @@ const createRead = ({ config, db }) => {
     }) => {
         if (streamName === '$all') {
             if (condition) {
-                return db
-                    .query(GET_ALL_MESSAGES_WITH_CONDITION_SQL, [fromPosition, batchSize, condition])
-                    .then((res) => res.rows)
-                    .then((messages) => messages.map(deserialize))
-                    .catch((err) => {
-                        throw new EventStoreError(err);
-                    });
-            } else {
-                return db
-                    .query(GET_ALL_MESSAGES_SQL, [fromPosition, batchSize])
-                    .then((res) => res.rows)
-                    .then((messages) => messages.map(deserialize))
-                    .catch((err) => {
-                        throw new EventStoreError(err);
-                    });
+                return Promise.reject(
+                    new EventStoreError('Raw SQL condition is not supported on $all reads')
+                );
             }
+            return db
+                .query(GET_ALL_MESSAGES_SQL, [fromPosition, batchSize])
+                .then((res) => res.rows)
+                .then((messages) => messages.map(deserialize))
+                .catch((err) => {
+                    throw new EventStoreError(err);
+                });
         } else if (isCategory(streamName)) {
             if (condition) {
                 return db

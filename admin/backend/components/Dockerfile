@@ -1,12 +1,13 @@
-FROM registry.jahiduls.mint/node:16-alpine
+FROM docker.io/library/node:20-alpine
 
-RUN npm i -g pnpm
-RUN mkdir /tmp/emails
+WORKDIR /backend
+COPY lib/message-store ./lib/message-store
+RUN cd /backend/lib/message-store && npm install --omit=dev
 
-WORKDIR /components
-COPY package.json pnpm-lock.yaml .
-RUN pnpm install
+WORKDIR /backend/components
+COPY components/package.json ./
+RUN npm install --omit=dev && mkdir -p /tmp/emails
 
-COPY . .
+COPY components/ ./
 
-CMD ["pnpm", "start"]
+CMD ["npm", "start"]

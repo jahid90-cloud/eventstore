@@ -1,11 +1,13 @@
-FROM registry.jahiduls.mint/node:16-alpine
+FROM docker.io/library/node:20-alpine
 
-RUN npm i -g pnpm
+WORKDIR /backend
+COPY lib/message-store ./lib/message-store
+RUN cd /backend/lib/message-store && npm install --omit=dev
 
-WORKDIR /aggregators
-COPY package.json pnpm-lock.yaml .
-RUN pnpm install
+WORKDIR /backend/aggregators
+COPY aggregators/package.json ./
+RUN npm install --omit=dev
 
-COPY . .
+COPY aggregators/ ./
 
-CMD ["pnpm", "start"]
+CMD ["npm", "start"]

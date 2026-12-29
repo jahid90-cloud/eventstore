@@ -6,6 +6,7 @@ const createViewQueries = require('./view');
 const createTypeQueries = require('./type');
 const createMessageQueries = require('./message');
 const createSubscriberQueries = require('./subscriber');
+const createAnalyticsQueries = require('./analytics');
 
 const createQueries = ({ db, mdb }) => {
     const userQueries = createUserQueries({ db, mdb });
@@ -16,6 +17,7 @@ const createQueries = ({ db, mdb }) => {
     const typeQueries = createTypeQueries({ db, mdb });
     const messageQueries = createMessageQueries({ mdb });
     const subscriberQueries = createSubscriberQueries({ db });
+    const analyticsQueries = createAnalyticsQueries({ db });
 
     return {
         ...userQueries,
@@ -26,6 +28,7 @@ const createQueries = ({ db, mdb }) => {
         ...typeQueries,
         ...messageQueries,
         ...subscriberQueries,
+        ...analyticsQueries,
     };
 };
 

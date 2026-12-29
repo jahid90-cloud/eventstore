@@ -3,26 +3,20 @@ const pg = require('pg');
 
 const createPostgresClient = ({ config }) => {
     const connectionString = config.env.eventstoreConnectionString;
-    const client = new pg.Client({ connectionString, Promise: Bluebird });
+    const pool = new pg.Pool({
+        connectionString,
+        Promise: Bluebird,
+        max: 10,
+        idleTimeoutMillis: 30000,
+        options: '-c search_path=public,message_store',
+    });
 
-    let connectedClient = null;
+    pool.on('error', (err) => {
+        config.logger.error(`[pg pool] unexpected error: ${err.message}`);
+    });
 
-    const connect = () => {
-        if (!connectedClient) {
-            connectedClient = client
-                .connect()
-                .then(() => client.query('SET search_path=public,message_store'))
-                .then(() => client);
-        }
-
-        return connectedClient;
-    };
-
-    const query = (sql, values = []) => {
-        return connect().then((client) => client.query(sql, values));
-    };
-
-    const stop = () => client.end();
+    const query = (sql, values = []) => pool.query(sql, values);
+    const stop = () => pool.end();
 
     return {
         query,

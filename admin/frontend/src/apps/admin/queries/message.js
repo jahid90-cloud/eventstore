@@ -12,10 +12,12 @@ const createMessageQueries = ({ mdb }) => {
             .then(camelCaseKeys);
     };
 
-    const messages = () => {
+    const messages = (limit = 500) => {
         return mdb
             .then((client) =>
-                client('messages').orderBy('global_position', 'asc')
+                client('messages')
+                    .orderBy('global_position', 'desc')
+                    .limit(limit)
             )
             .then(camelCaseKeys);
     };

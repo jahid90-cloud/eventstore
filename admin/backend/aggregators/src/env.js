@@ -18,5 +18,6 @@ module.exports = {
         'MESSAGE_STORE_CONNECTION_STRING'
     ),
     env: requireFromEnv('NODE_ENV'),
+    adminBootstrapEmail: (process.env.ADMIN_BOOTSTRAP_EMAIL || '').trim().toLowerCase(),
     version: packageJson.version,
 };

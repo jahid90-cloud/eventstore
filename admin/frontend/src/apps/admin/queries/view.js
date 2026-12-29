@@ -10,6 +10,10 @@ const createViewQueries = ({ db }) => {
             { name: 'admin_subscriber_positions' },
             { name: 'admin_users' },
             { name: 'user_credentials' },
+            { name: 'analytics_deploy_events' },
+            { name: 'analytics_app_summary' },
+            { name: 'analytics_event_rollups' },
+            { name: 'analytics_app_events' },
         ];
 
         return Bluebird.each(views, (view) => {

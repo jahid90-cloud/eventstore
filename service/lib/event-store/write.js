@@ -10,15 +10,19 @@ const WRITE_MESSAGE_WITH_EXPECTED_VERSION_SQL = `
 
 const createWrite = ({ config, db }) => {
     const write = ({ id, streamName, type, data, metadata, expectedVersion }) => {
-        if (expectedVersion) {
-            return db.query(WRITE_MESSAGE_WITH_EXPECTED_VERSION_SQL, [
-                id,
-                streamName,
-                type,
-                data,
-                metadata,
-                expectedVersion,
-            ]);
+        if (expectedVersion !== undefined && expectedVersion !== null) {
+            return db
+                .query(WRITE_MESSAGE_WITH_EXPECTED_VERSION_SQL, [
+                    id,
+                    streamName,
+                    type,
+                    data,
+                    metadata,
+                    expectedVersion,
+                ])
+                .catch((err) => {
+                    throw new EventStoreError(err.message);
+                });
         }
 
         return db.query(WRITE_MESSAGE_SQL, [id, streamName, type, data, metadata]).catch((err) => {

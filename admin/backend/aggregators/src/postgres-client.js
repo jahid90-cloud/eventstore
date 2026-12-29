@@ -2,27 +2,20 @@ const Bluebird = require('bluebird');
 const pg = require('pg');
 
 const createPostgresClient = ({ connectionString }) => {
-    const client = new pg.Client({ connectionString, Promise: Bluebird });
+    const pool = new pg.Pool({
+        connectionString,
+        Promise: Bluebird,
+        max: 5,
+        idleTimeoutMillis: 30000,
+        options: '-c search_path=message_store,public',
+    });
 
-    let connectedClient = null;
-    const connect = () => {
-        if (!connectedClient) {
-            connectedClient = client
-                .connect()
-                .then(() =>
-                    client.query('SET search_path = message_store, public')
-                )
-                .then(() => client);
-        }
+    pool.on('error', (err) => {
+        console.error('[aggregators pg pool] unexpected error:', err.message);
+    });
 
-        return connectedClient;
-    };
-
-    const query = (sql, values = []) => {
-        return connect().then((client) => client.query(sql, values));
-    };
-
-    const stop = () => client.end();
+    const query = (sql, values = []) => pool.query(sql, values);
+    const stop = () => pool.end();
 
     return {
         query,

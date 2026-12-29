@@ -1,0 +1,86 @@
+extends ./admin-layout
+
+block content
+  h1 App Event Analytics
+
+  form.form-inline.mb-3(method="GET" action="/admin/analytics/apps")
+    label.mr-2(for="app") App
+    select#app.form-control.form-control-sm.mr-3(name="app")
+      option(value="" selected=(!filters.app)) All apps
+      each a in apps
+        option(value=a selected=(filters.app === a))= a
+    label.mr-2(for="eventType") Event Type
+    select#eventType.form-control.form-control-sm.mr-3(name="eventType")
+      option(value="" selected=(!filters.eventType)) All types
+      each t in eventTypes
+        option(value=t selected=(filters.eventType === t))= t
+    button.btn.btn-sm.btn-primary.mr-2(type="submit") Filter
+    if filters.app || filters.eventType
+      a.btn.btn-sm.btn-outline-secondary(href="/admin/analytics/apps") Reset
+
+  .row.mb-4
+    .col-md-5
+      h4 Events by App
+      if perApp.length === 0
+        p.text-muted No app events recorded yet. Emit events to streams like <code>app-&lt;app&gt;</code> or <code>analytics-&lt;app&gt;</code>.
+      else
+        table.table.table-sm.table-hover
+          thead
+            tr
+              th App
+              th Events
+              th Distinct Types
+              th Last Seen
+          tbody
+            each a in perApp
+              tr
+                td
+                  a(href=`/admin/analytics/apps?app=${encodeURIComponent(a.app)}`)= a.app
+                td= a.count
+                td= a.uniqueTypes
+                td= a.lastSeenAt ? new Date(a.lastSeenAt).toISOString().replace('T', ' ').slice(0, 19) : '—'
+    .col-md-7
+      h4 Top App Event Types
+      if topTypes.length === 0
+        p.text-muted No event types recorded.
+      else
+        table.table.table-sm.table-hover
+          thead
+            tr
+              th App
+              th Category
+              th Event Type
+              th Count
+          tbody
+            each t in topTypes
+              tr
+                td= t.app
+                td= t.category
+                td
+                  a(href=`/admin/analytics/apps?eventType=${encodeURIComponent(t.eventType)}`)= t.eventType
+                td= t.count
+
+  h4 Recent App Events
+  if recent.length === 0
+    p.text-muted No app events match the current filter.
+  else
+    table.table.table-sm.table-hover
+      thead
+        tr
+          th Time (UTC)
+          th App
+          th Category
+          th Type
+          th Client
+          th Payload
+      tbody
+        each ev in recent
+          tr
+            td(style="white-space: nowrap")
+              a(href=`/admin/messages/${ev.messageId}`)= ev.occurredAt ? new Date(ev.occurredAt).toISOString().replace('T', ' ').slice(0, 19) : '—'
+            td= ev.app
+            td= ev.category
+            td= ev.eventType
+            td= ev.sourceClient || '—'
+            td
+              code(style="word-break: break-all")= ev.payloadText.length > 140 ? `${ev.payloadText.slice(0, 140)}...` : ev.payloadText

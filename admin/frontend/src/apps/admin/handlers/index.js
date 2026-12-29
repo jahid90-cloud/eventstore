@@ -6,6 +6,7 @@ const createSubscriberHandlers = require('./subscriber');
 const createViewHandlers = require('./view');
 const createTypeHandlers = require('./type');
 const createMessageHandlers = require('./message');
+const createAnalyticsHandlers = require('./analytics');
 
 const createHandlers = ({ actions, queries }) => {
     const userHandlers = createUserHandlers({ actions, queries });
@@ -16,6 +17,7 @@ const createHandlers = ({ actions, queries }) => {
     const viewHandlers = createViewHandlers({ actions, queries });
     const typeHandlers = createTypeHandlers({ actions, queries });
     const messageHandlers = createMessageHandlers({ actions, queries });
+    const analyticsHandlers = createAnalyticsHandlers({ queries });
 
     return {
         ...userHandlers,
@@ -26,6 +28,7 @@ const createHandlers = ({ actions, queries }) => {
         ...viewHandlers,
         ...typeHandlers,
         ...messageHandlers,
+        ...analyticsHandlers,
     };
 };
 

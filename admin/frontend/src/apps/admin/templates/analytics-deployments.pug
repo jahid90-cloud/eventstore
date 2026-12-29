@@ -1,0 +1,119 @@
+extends ./admin-layout
+
+block content
+  h1 Deployment &amp; Wake Analytics
+
+  form.form-inline.mb-3(method="GET" action="/admin/analytics/deployments")
+    label.mr-2(for="app") App
+    select#app.form-control.form-control-sm.mr-3(name="app")
+      option(value="" selected=(!filters.app)) All apps
+      each a in apps
+        option(value=a selected=(filters.app === a))= a
+    label.mr-2(for="env") Env
+    select#env.form-control.form-control-sm.mr-3(name="env")
+      option(value="" selected=(!filters.env)) All envs
+      each e in envs
+        option(value=e selected=(filters.env === e))= e
+    button.btn.btn-sm.btn-primary.mr-2(type="submit") Filter
+    if filters.app || filters.env
+      a.btn.btn-sm.btn-outline-secondary(href="/admin/analytics/deployments") Reset
+
+  .row.mb-4
+    .col-md-2.mb-2
+      .card
+        .card-body
+          h6.text-muted.mb-1 Deploys
+          h3.mb-0= kpis.totalDeploys
+    .col-md-2.mb-2
+      .card
+        .card-body
+          h6.text-muted.mb-1 Success Rate
+          h3.mb-0= kpis.successRate !== null ? `${kpis.successRate}%` : '—'
+    .col-md-2.mb-2
+      .card
+        .card-body
+          h6.text-muted.mb-1 Failed / Reverts
+          h3.mb-0= `${kpis.failedDeploys} / ${kpis.reverts}`
+    .col-md-2.mb-2
+      .card
+        .card-body
+          h6.text-muted.mb-1 Rollbacks
+          h3.mb-0= kpis.rollbacks
+    .col-md-2.mb-2
+      .card
+        .card-body
+          h6.text-muted.mb-1 Wakes / Sleeps
+          h3.mb-0= `${kpis.wakes} / ${kpis.sleeps}`
+    .col-md-2.mb-2
+      .card
+        .card-body
+          h6.text-muted.mb-1 Avg Cold Start
+          h3.mb-0= kpis.avgColdStartMs !== null ? `${kpis.avgColdStartMs} ms` : '—'
+
+  h4 Per-App / Environment Summary
+  if summaries.length === 0
+    p.text-muted No deployment events recorded yet. Emit events to stream <code>deploy-&lt;app&gt;</code>.
+  else
+    table.table.table-sm.table-hover.mb-4
+      thead
+        tr
+          th App
+          th Env
+          th Deploys
+          th Failed
+          th Reverts
+          th Wakes
+          th Sleeps
+          th Avg Cold Start
+          th Last Status
+          th Last Commit
+      tbody
+        each s in summaries
+          tr
+            td
+              a(href=`/admin/analytics/deployments?app=${encodeURIComponent(s.app)}`)= s.app
+            td= s.env
+            td= s.totalDeploys
+            td= s.failedDeploys
+            td= s.reverts
+            td= s.wakes
+            td= s.sleeps
+            td= s.avgColdStartMs !== null ? `${s.avgColdStartMs} ms` : '—'
+            td= s.lastStatus || '—'
+            td
+              code= s.lastCommit ? s.lastCommit.slice(0, 12) : '—'
+
+  h4 Recent Deployment &amp; Wake Events
+  if events.length === 0
+    p.text-muted No events match the current filter.
+  else
+    table.table.table-sm.table-hover
+      thead
+        tr
+          th Time (UTC)
+          th App
+          th Env
+          th Type / Action
+          th Status
+          th Commit
+          th Duration / Cold Start
+          th Message
+      tbody
+        each ev in events
+          tr
+            td(style="white-space: nowrap")
+              a(href=`/admin/messages/${ev.messageId}`)= ev.occurredAt ? new Date(ev.occurredAt).toISOString().replace('T', ' ').slice(0, 19) : '—'
+            td= ev.app
+            td= ev.env
+            td= `${ev.eventType} (${ev.action})`
+            td= ev.status || '—'
+            td
+              code= ev.commit ? ev.commit.slice(0, 10) : '—'
+            td
+              if ev.coldStartMs !== null
+                = `cold ${ev.coldStartMs} ms`
+              else if ev.durationMs !== null
+                = `${ev.durationMs} ms`
+              else
+                = '—'
+            td= ev.message

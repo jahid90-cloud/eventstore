@@ -19,6 +19,7 @@ const createEnv = () => {
         grpcAddress: loadFromEnvironment('GRPC_SERVER_ADDRESS'),
         env: loadFromEnvironment('NODE_ENV'),
         port: parseInt(loadFromEnvironment('PORT'), 10),
+        apiToken: loadFromEnvironment('EVENTSTORE_API_TOKEN'),
     };
 };
 

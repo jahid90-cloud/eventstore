@@ -1,15 +1,14 @@
-ARG POSTGRES_VERSION
-FROM registry.jahiduls.mint/bitnami/postgresql:${POSTGRES_VERSION}
+ARG POSTGRES_VERSION=16-alpine
+FROM docker.io/library/postgres:${POSTGRES_VERSION}
 
-USER root
-ARG MESSAGE_DB_VERSION
-WORKDIR /usr/src
-ADD https://github.com/message-db/message-db/archive/v${MESSAGE_DB_VERSION}.tar.gz message-db.tar.gz
-RUN tar -xzf message-db.tar.gz \
-    && mv message-db-${MESSAGE_DB_VERSION} message-db \
-    && rm message-db.tar.gz
+ARG MESSAGE_DB_VERSION=1.3.0
+RUN apk add --no-cache bash curl tar \
+    && mkdir -p /usr/src \
+    && curl -fsSL "https://github.com/message-db/message-db/archive/v${MESSAGE_DB_VERSION}.tar.gz" -o /tmp/message-db.tar.gz \
+    && tar -xzf /tmp/message-db.tar.gz -C /usr/src \
+    && mv "/usr/src/message-db-${MESSAGE_DB_VERSION}" /usr/src/message-db \
+    && rm -f /tmp/message-db.tar.gz \
+    && apk del curl
 
-WORKDIR /
-COPY docker-entrypoint-initdb.d /docker-entrypoint-initdb.d
-
-USER 1001
+COPY docker-entrypoint-initdb.d/install-db.sh /docker-entrypoint-initdb.d/10-install-db.sh
+RUN chmod +x /docker-entrypoint-initdb.d/10-install-db.sh

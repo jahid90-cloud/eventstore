@@ -22,6 +22,7 @@ module.exports = {
     eventStoreServiceCredentials: loadFromEnv(
         'EVENT_STORE_SERVICE_CREDENTIALS'
     ),
+    eventStoreApiToken: process.env.EVENT_STORE_API_TOKEN || '',
     messageStoreUrl: loadFromEnv('MESSAGE_STORE_CONNECTION_STRING'),
     port: parseInt(loadFromEnv('PORT'), 10),
     version: packageJson.version,

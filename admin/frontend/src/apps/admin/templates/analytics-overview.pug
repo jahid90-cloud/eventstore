@@ -1,0 +1,90 @@
+extends ./admin-layout
+
+block content
+  h1 Analytics Overview
+
+  .row.mb-4
+    .col-md-2.mb-2
+      .card
+        .card-body
+          h6.text-muted.mb-1 Total Events
+          h3.mb-0= kpis.totalEvents
+    .col-md-2.mb-2
+      .card
+        .card-body
+          h6.text-muted.mb-1 Categories
+          h3.mb-0= kpis.activeCategories
+    .col-md-2.mb-2
+      .card
+        .card-body
+          h6.text-muted.mb-1 Event Types
+          h3.mb-0= kpis.activeEventTypes
+    .col-md-2.mb-2
+      .card
+        .card-body
+          h6.text-muted.mb-1 Deploys
+          h3.mb-0= kpis.totalDeploys
+          if kpis.deploySuccessRate !== null
+            small.text-muted= `${kpis.deploySuccessRate}% pass`
+    .col-md-2.mb-2
+      .card
+        .card-body
+          h6.text-muted.mb-1 Pod Wakes
+          h3.mb-0= kpis.wakes
+    .col-md-2.mb-2
+      .card
+        .card-body
+          h6.text-muted.mb-1 Avg Cold Start
+          h3.mb-0= kpis.avgColdStartMs !== null ? `${kpis.avgColdStartMs} ms` : '—'
+
+  h4.mt-3 Daily Event Volume (Last 14 Days)
+  if dailySeries.length === 0
+    p.text-muted No projected events yet.
+  else
+    .card.mb-4
+      .card-body
+        each row in dailySeries
+          .d-flex.align-items-center.mb-2
+            div(style="width: 110px; font-family: monospace")= row.day
+            .flex-grow-1.mx-2
+              .progress(style="height: 18px")
+                .progress-bar(role="progressbar" style=`width: ${row.pct}%`)= row.count
+            div(style="width: 60px; text-align: right")= row.count
+
+  .row
+    .col-md-6
+      h4 Top Categories
+      if topCategories.length === 0
+        p.text-muted No categories recorded.
+      else
+        table.table.table-sm.table-hover
+          thead
+            tr
+              th Category
+              th Events
+              th Last Seen
+          tbody
+            each cat in topCategories
+              tr
+                td
+                  a(href=`/admin/categories/${encodeURIComponent(cat.category)}`)= cat.category
+                td= cat.count
+                td= cat.lastSeenAt ? new Date(cat.lastSeenAt).toISOString().replace('T', ' ').slice(0, 19) : '—'
+    .col-md-6
+      h4 Top Event Types
+      if topEventTypes.length === 0
+        p.text-muted No event types recorded.
+      else
+        table.table.table-sm.table-hover
+          thead
+            tr
+              th Category
+              th Type
+              th Events
+          tbody
+            each item in topEventTypes
+              tr
+                td= item.category
+                td
+                  a(href=`/admin/type-messages/${encodeURIComponent(item.eventType)}`)= item.eventType
+                td= item.count

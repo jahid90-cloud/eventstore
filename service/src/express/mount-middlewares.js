@@ -1,5 +1,4 @@
 const bodyParser = require('body-parser');
-const cors = require('cors');
 
 const createAttachLocals = require('./attach-locals');
 const createFinalErrorHandler = require('./final-error-handler');
@@ -17,7 +16,9 @@ const createMountMiddlewares = ({ env, config }) => {
         app.use(bodyParser.urlencoded({ extended: false }));
         app.use(bodyParser.json());
 
-        if (!env.isProduction) app.use(cors());
+        if (env.env !== 'production') {
+            app.use(require('cors')());
+        }
 
         config.logger.debug('http middlewares mounted');
     };

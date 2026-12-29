@@ -1,5 +1,5 @@
 const extractAttributes = (c) => {
-    const { id, type, streamName, data = {}, metadata = {} } = c.req.body;
+    const { id, type, streamName, data = {}, metadata = {}, expectedVersion } = c.req.body;
     const { evs_traceId, evs_clientId } = c.req.context;
     c.attributes = {
         id,
@@ -11,6 +11,7 @@ const extractAttributes = (c) => {
             evs_traceId,
             evs_clientId,
         },
+        ...(expectedVersion !== undefined && expectedVersion !== null ? { expectedVersion } : {}),
     };
     return c;
 };

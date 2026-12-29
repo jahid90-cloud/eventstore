@@ -7,6 +7,9 @@ const createService = ({ env }) => {
         headers: {
             Authorization: `Basic ${env.eventStoreServiceCredentials}`,
             'x-evs-client-id': env.eventStoreClientId,
+            ...(env.eventStoreApiToken
+                ? { 'x-evs-api-key': env.eventStoreApiToken }
+                : {}),
         },
     });
 

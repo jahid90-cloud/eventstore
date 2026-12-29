@@ -11,7 +11,13 @@ const createAdminApplication = ({ db, mdb, services }) => {
 
     const router = express.Router();
 
-    router.route('/').get((req, res) => res.redirect('/admin/users'));
+    router.route('/').get((req, res) => res.redirect('/admin/analytics'));
+
+    router.route('/analytics').get(handlers.handleAnalyticsOverview);
+    router
+        .route('/analytics/deployments')
+        .get(handlers.handleDeployAnalytics);
+    router.route('/analytics/apps').get(handlers.handleAppAnalytics);
 
     router.route('/users').get(handlers.handleUsersIndex);
     router.route('/users/:id').get(handlers.handleShowUser);
