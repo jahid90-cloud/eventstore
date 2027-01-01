@@ -9,6 +9,8 @@ info:
     url: https://opensource.org/licenses/MIT
 
 servers:
+  - url: https://eventstore.jahiduls.io/api
+    description: Pi 4 EventStore Server (jahiduls.io)
   - url: https://eventstore.rpi.internal/api
     description: Pi 4 EventStore Server
   - url: http://localhost:3000/

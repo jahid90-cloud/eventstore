@@ -53,7 +53,6 @@ services:
       - eventstore_internal
     ports:
       - "127.0.0.1:8420:80"
-      - "10.89.0.1:8420:80"
     environment:
       APP_NAME: Event Store
       ENABLE_GRPC_TEST_RUN: ${ENABLE_GRPC_TEST_RUN:-0}
@@ -81,7 +80,7 @@ services:
       ENABLE_DEBUG: "false"
       DATABASE_CONNECTION_STRING: postgres://views:${VIEWS_DB_PASSWORD}@eventstore:5432/views
       MESSAGE_STORE_CONNECTION_STRING: postgres://message_store:${MESSAGE_STORE_PASSWORD}@eventstore:5432/prod
-      ADMIN_BOOTSTRAP_EMAIL: ${ADMIN_BOOTSTRAP_EMAIL:-admin@rpi.internal}
+      ADMIN_BOOTSTRAP_EMAIL: ${ADMIN_BOOTSTRAP_EMAIL:-}
 
   admin-components:
     image: localhost/eventstore-admin-components:pi
@@ -120,7 +119,7 @@ services:
     networks:
       - eventstore_internal
     ports:
-      - "10.89.0.1:8421:80"
+      - "127.0.0.1:8421:80"
     environment:
       APP_NAME: Event Store Admin App
       COOKIE_SECRET: ${COOKIE_SECRET}
@@ -141,7 +140,7 @@ services:
     networks:
       - eventstore_internal
     ports:
-      - "10.89.0.1:8422:8080"
+      - "127.0.0.1:8422:8080"
     volumes:
       - ./spec:/var/specs:ro
     environment:
